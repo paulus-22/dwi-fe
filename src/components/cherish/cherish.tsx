@@ -124,6 +124,14 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
 
   const guests = payload?.guests ?? [];
 
+  // Selfies may repeat for a family invite (one code, several door photos).
+  // Guest-level metrics use unique codes; the cards below render every entry.
+  const uniqueGuests = useMemo(() => {
+    const m = new Map<string, CherishGuest>();
+    for (const g of guests) if (!m.has(g.code)) m.set(g.code, g);
+    return [...m.values()];
+  }, [guests]);
+
   const categoryOptions = useMemo(() => {
     const seen = new Set<string>();
     const opts: string[] = [];
@@ -161,15 +169,15 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
 
   const zoomedGuest = zoomed !== null ? filtered[zoomed] ?? null : null;
 
-  const present = guests.filter((g) => g.attended).length;
-  const absent = guests.length - present;
+  const present = uniqueGuests.filter((g) => g.attended).length;
+  const absent = uniqueGuests.length - present;
   const withPhoto = guests.filter((g) => g.selfie).length;
-  const walkIn = guests.filter((g) => g.isWalkIn).length;
-  const people = guests.reduce(
+  const walkIn = uniqueGuests.filter((g) => g.isWalkIn).length;
+  const people = uniqueGuests.reduce(
     (s, g) => s + (g.attended && g.checkIn ? (g.checkIn.headcount ?? 1) : 0),
     0,
   );
-  const pct = guests.length ? Math.round((present / guests.length) * 100) : 0;
+  const pct = uniqueGuests.length ? Math.round((present / uniqueGuests.length) * 100) : 0;
 
   const pinUrl = (code: string) =>
     `/api/cherish/${slug}/photo?pin=${encodeURIComponent(pin)}&code=${encodeURIComponent(code)}`;
@@ -236,7 +244,7 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
             ["Foto", withPhoto],
             ["Tamu baru", walkIn],
             ["Total orang", people],
-            ["Undangan", guests.length],
+            ["Undangan", uniqueGuests.length],
             ["% hadir", `${pct}%`],
           ] as const).map(([label, value]) => (
             <div
@@ -309,14 +317,14 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
       </div>
 
       <p className="mt-5 text-center text-sm text-olive-deep/60">
-        {filtered.length} dari {guests.length} tamu
+        Menampilkan {filtered.length} momen dari {uniqueGuests.length} tamu
       </p>
 
       {/* Gallery — fewer, bigger cards for clearer reading. */}
       <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((g, idx) => (
           <figure
-            key={g.code}
+            key={`${g.code}:${g.selfie ?? "none"}`}
             onClick={() => setZoomed(idx)}
             className="cursor-pointer overflow-hidden rounded-2xl border border-olive-deep/10 bg-white shadow-sm transition hover:shadow-md"
           >
