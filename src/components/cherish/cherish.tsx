@@ -71,6 +71,7 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
   const [status, setStatus] = useState<"all" | "present" | "absent">("all");
   const [photoOnly, setPhotoOnly] = useState(false);
   const [category, setCategory] = useState("all");
+  const [zoomed, setZoomed] = useState<number | null>(null);
 
   const music = useBackgroundMusic(event.musicUrl);
 
@@ -143,6 +144,22 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
         (category === "all" || g.category === category),
     );
   }, [guests, status, photoOnly, category]);
+
+  // Lightbox keyboard: Esc closes, arrow keys move through the gallery.
+  useEffect(() => {
+    if (zoomed === null) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setZoomed(null);
+      else if (e.key === "ArrowLeft")
+        setZoomed((z) => (z !== null && z > 0 ? z - 1 : z));
+      else if (e.key === "ArrowRight")
+        setZoomed((z) => (z !== null && z < filtered.length - 1 ? z + 1 : z));
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoomed, filtered.length]);
+
+  const zoomedGuest = zoomed !== null ? filtered[zoomed] ?? null : null;
 
   const present = guests.filter((g) => g.attended).length;
   const absent = guests.length - present;
@@ -297,10 +314,11 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
 
       {/* Gallery — fewer, bigger cards for clearer reading. */}
       <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {filtered.map((g) => (
+        {filtered.map((g, idx) => (
           <figure
             key={g.code}
-            className="overflow-hidden rounded-2xl border border-olive-deep/10 bg-white shadow-sm"
+            onClick={() => setZoomed(idx)}
+            className="cursor-pointer overflow-hidden rounded-2xl border border-olive-deep/10 bg-white shadow-sm transition hover:shadow-md"
           >
             <div className="relative">
               {g.selfie ? (
@@ -325,6 +343,7 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
                 <a
                   href={pinUrl(g.code)}
                   download
+                  onClick={(e) => e.stopPropagation()}
                   aria-label={`Unduh foto ${g.name}`}
                   className="absolute bottom-3 right-3 inline-flex size-10 items-center justify-center rounded-full bg-white/90 text-olive-deep shadow-md"
                 >
@@ -356,6 +375,121 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
 
       {filtered.length === 0 ? (
         <p className="mt-12 text-center text-olive-deep/60">Tidak ada hasil untuk filter ini.</p>
+      ) : null}
+
+      {/* Lightbox — Instagram-style: big image beside the caption, arrow-key nav. */}
+      {zoomedGuest && zoomed !== null ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2 backdrop-blur-sm sm:p-6"
+          onClick={() => setZoomed(null)}
+        >
+          <button
+            type="button"
+            aria-label="Tutup"
+            onClick={() => setZoomed(null)}
+            className="absolute right-4 top-4 z-10 flex size-10 items-center justify-center rounded-full bg-white/10 text-white transition hover:bg-white/25"
+          >
+            ✕
+          </button>
+          {zoomed > 0 ? (
+            <button
+              type="button"
+              aria-label="Sebelumnya"
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoomed((z) => (z !== null ? z - 1 : z));
+              }}
+              className="absolute left-2 top-1/2 z-10 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-3xl text-white transition hover:bg-white/25"
+            >
+              ‹
+            </button>
+          ) : null}
+          {zoomed < filtered.length - 1 ? (
+            <button
+              type="button"
+              aria-label="Berikutnya"
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoomed((z) => (z !== null ? z + 1 : z));
+              }}
+              className="absolute right-2 top-1/2 z-10 flex size-12 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-3xl text-white transition hover:bg-white/25"
+            >
+              ›
+            </button>
+          ) : null}
+
+          <div
+            className="flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl md:flex-row"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="relative flex-1 bg-black">
+              {zoomedGuest.selfie ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={zoomedGuest.selfie}
+                  alt={zoomedGuest.name}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-7xl text-white/30">
+                  {zoomedGuest.attended ? "✓" : "·"}
+                </div>
+              )}
+            </div>
+
+            <div className="w-full overflow-y-auto bg-white p-5 md:max-h-full md:w-80 lg:w-96 md:p-6">
+              <p className="kicker text-peach-deep">Cherish the Moment</p>
+              <h2 className="mt-1 font-display text-2xl leading-tight text-black">
+                {zoomedGuest.name}
+              </h2>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {zoomedGuest.vip ? (
+                  <span className="rounded-full bg-peach px-2.5 py-1 text-xs font-semibold tracking-wider text-peach-ink">
+                    VIP
+                  </span>
+                ) : null}
+                {zoomedGuest.category ? (
+                  <span className="rounded-full bg-olive-deep/10 px-2.5 py-1 text-xs text-olive-deep">
+                    {catLabel(zoomedGuest.category)}
+                  </span>
+                ) : null}
+                {zoomedGuest.isWalkIn ? (
+                  <span className="rounded-full bg-peach/20 px-2.5 py-1 text-xs text-peach-ink">
+                    Tamu baru
+                  </span>
+                ) : null}
+              </div>
+              <p className="mt-3 text-sm text-neutral-600">
+                {zoomedGuest.attended
+                  ? formatAt(zoomedGuest.checkIn?.at ?? null, event.timezone)
+                  : "Belum hadir"}
+                {zoomedGuest.checkIn?.device ? ` · ${zoomedGuest.checkIn.device}` : ""}
+              </p>
+              {zoomedGuest.checkIn && zoomedGuest.checkIn.headcount ? (
+                <p className="mt-1 text-sm text-neutral-600">{zoomedGuest.checkIn.headcount} orang</p>
+              ) : null}
+              {zoomedGuest.message ? (
+                <blockquote className="mt-4 border-l-2 border-peach pl-3 text-base italic leading-relaxed text-neutral-700">
+                  &ldquo;{zoomedGuest.message}&rdquo;
+                  {zoomedGuest.respondentName ? (
+                    <span className="mt-1 block text-sm not-italic text-neutral-500">
+                      — {zoomedGuest.respondentName}
+                    </span>
+                  ) : null}
+                </blockquote>
+              ) : null}
+              {zoomedGuest.selfie ? (
+                <a
+                  href={pinUrl(zoomedGuest.code)}
+                  download
+                  className="mt-6 inline-flex items-center gap-2 rounded-full bg-peach px-5 py-2 text-sm font-medium text-peach-ink"
+                >
+                  ⤓ Unduh foto ini
+                </a>
+              ) : null}
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );
