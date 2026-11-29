@@ -152,6 +152,7 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
     (s, g) => s + (g.attended && g.checkIn ? (g.checkIn.headcount ?? 1) : 0),
     0,
   );
+  const pct = guests.length ? Math.round((present / guests.length) * 100) : 0;
 
   const pinUrl = (code: string) =>
     `/api/cherish/${slug}/photo?pin=${encodeURIComponent(pin)}&code=${encodeURIComponent(code)}`;
@@ -211,7 +212,7 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
         </h1>
 
         {/* Metrics — just above the download button. */}
-        <div className="mx-auto mt-8 grid max-w-xl grid-cols-3 gap-2 sm:grid-cols-6">
+        <div className="mx-auto mt-8 grid max-w-2xl grid-cols-4 gap-2 sm:grid-cols-7">
           {([
             ["Hadir", present],
             ["Belum hadir", absent],
@@ -219,6 +220,7 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
             ["Tamu baru", walkIn],
             ["Total orang", people],
             ["Undangan", guests.length],
+            ["% hadir", `${pct}%`],
           ] as const).map(([label, value]) => (
             <div
               key={label}
