@@ -145,7 +145,13 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
   }, [guests, status, photoOnly, category]);
 
   const present = guests.filter((g) => g.attended).length;
+  const absent = guests.length - present;
   const withPhoto = guests.filter((g) => g.selfie).length;
+  const walkIn = guests.filter((g) => g.isWalkIn).length;
+  const people = guests.reduce(
+    (s, g) => s + (g.attended && g.checkIn ? (g.checkIn.headcount ?? 1) : 0),
+    0,
+  );
 
   const pinUrl = (code: string) =>
     `/api/cherish/${slug}/photo?pin=${encodeURIComponent(pin)}&code=${encodeURIComponent(code)}`;
@@ -204,16 +210,26 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
           {event.brideShortName} &amp; {event.groomShortName}
         </h1>
 
-        <div className="mx-auto mt-6 flex max-w-md flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm text-olive-deep/80">
-          <span>
-            <strong className="font-semibold text-olive-deep">{guests.length}</strong> undangan
-          </span>
-          <span>
-            <strong className="font-semibold text-olive-deep">{present}</strong> hadir
-          </span>
-          <span>
-            <strong className="font-semibold text-olive-deep">{withPhoto}</strong> foto
-          </span>
+        {/* Metrics — just above the download button. */}
+        <div className="mx-auto mt-8 grid max-w-xl grid-cols-3 gap-2 sm:grid-cols-6">
+          {([
+            ["Hadir", present],
+            ["Belum hadir", absent],
+            ["Foto", withPhoto],
+            ["Tamu baru", walkIn],
+            ["Total orang", people],
+            ["Undangan", guests.length],
+          ] as const).map(([label, value]) => (
+            <div
+              key={label}
+              className="rounded-2xl border border-olive-deep/10 bg-white/80 py-3 text-center shadow-sm"
+            >
+              <div className="font-display text-[22px] leading-none text-olive-deep">{value}</div>
+              <div className="mt-1.5 text-[10px] font-medium uppercase tracking-wide text-olive-deep/60">
+                {label}
+              </div>
+            </div>
+          ))}
         </div>
 
         {withPhoto > 0 ? (
@@ -277,8 +293,8 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
         {filtered.length} dari {guests.length} tamu
       </p>
 
-      {/* Gallery */}
-      <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      {/* Gallery — fewer, bigger cards for clearer reading. */}
+      <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {filtered.map((g) => (
           <figure
             key={g.code}
@@ -291,15 +307,15 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
                   src={g.selfie}
                   alt={g.name}
                   loading="lazy"
-                  className="aspect-[3/4] w-full object-cover"
+                  className="aspect-[4/5] w-full object-cover"
                 />
               ) : (
-                <div className="flex aspect-[3/4] w-full items-center justify-center bg-olive-mid/10 text-4xl text-olive-deep/20">
+                <div className="flex aspect-[4/5] w-full items-center justify-center bg-olive-mid/10 text-5xl text-olive-deep/20">
                   {g.attended ? "✓" : "·"}
                 </div>
               )}
               {g.vip ? (
-                <span className="absolute left-2 top-2 rounded-full bg-peach px-2 py-0.5 text-[11px] font-semibold tracking-wider text-peach-ink">
+                <span className="absolute left-3 top-3 rounded-full bg-peach px-2.5 py-1 text-xs font-semibold tracking-wider text-peach-ink">
                   VIP
                 </span>
               ) : null}
@@ -308,25 +324,25 @@ export function CherishApp({ slug, event }: { slug: string; event: PublicEvent }
                   href={pinUrl(g.code)}
                   download
                   aria-label={`Unduh foto ${g.name}`}
-                  className="absolute bottom-2 right-2 inline-flex size-9 items-center justify-center rounded-full bg-white/90 text-olive-deep shadow-md"
+                  className="absolute bottom-3 right-3 inline-flex size-10 items-center justify-center rounded-full bg-white/90 text-olive-deep shadow-md"
                 >
                   ⤓
                 </a>
               ) : null}
             </div>
-            <figcaption className="px-3 py-3">
-              <p className="text-sm font-medium leading-snug">{g.name}</p>
-              <p className="mt-0.5 text-xs text-olive-deep/60">
+            <figcaption className="px-4 py-3.5">
+              <p className="text-base font-medium leading-snug">{g.name}</p>
+              <p className="mt-1 text-sm text-olive-deep/65">
                 {g.attended ? formatAt(g.checkIn?.at ?? null, event.timezone) : "Belum hadir"}
                 {g.checkIn?.device ? ` · ${g.checkIn.device}` : ""}
               </p>
               {g.isWalkIn ? (
-                <p className="mt-1 inline-block rounded-full bg-peach/20 px-2 py-0.5 text-[10px] text-peach-ink">
+                <p className="mt-1.5 inline-block rounded-full bg-peach/20 px-2 py-0.5 text-[11px] text-peach-ink">
                   Tamu baru
                 </p>
               ) : null}
               {g.message ? (
-                <blockquote className="mt-2 border-l-2 border-peach pl-2 text-xs italic leading-relaxed text-olive-deep/80">
+                <blockquote className="mt-2 border-l-2 border-peach pl-2.5 text-sm italic leading-relaxed text-olive-deep/80">
                   &ldquo;{g.message}&rdquo;
                   {g.respondentName ? ` — ${g.respondentName}` : ""}
                 </blockquote>
