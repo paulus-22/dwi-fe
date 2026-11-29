@@ -9,6 +9,18 @@ import { buildEventBody } from "@/lib/event-form";
 
 import { apiErrorMessage } from "../generic-event";
 
+/** Sets or clears the event's cherish PIN (empty clears → gallery disabled). */
+export async function setCherish(id: string, _: ActionState, form: FormData): Promise<ActionState> {
+  const pin = (form.get("cherishPin") as string | null)?.trim() ?? "";
+  try {
+    await api(`/v1/events/${id}/cherish`, { method: "PUT", body: { pin: pin || null } });
+  } catch (e) {
+    return { error: apiErrorMessage(e, "Gagal menyimpan PIN.") };
+  }
+  revalidatePath(`/admin/events/${id}/edit`);
+  return { ok: true };
+}
+
 /** Full replace (the API's PUT has no partial mode). Kind is fixed by the edit page. */
 export async function updateEvent(
   id: string,

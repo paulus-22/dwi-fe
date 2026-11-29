@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { EventForm } from "@/components/admin/event-form";
+import { CherishPinCard } from "@/components/admin/cherish-pin";
 import { PageTitle } from "@/components/ui";
 import { api, ApiError, eventKind, eventName, type EventItem } from "@/lib/api";
 import { toLocalInput, type EventDefaults } from "@/lib/event-form";
@@ -14,6 +15,7 @@ type Detail = Omit<EventDefaults, "dressCodeColors" | "interludePhotos" | "headl
   headlineDate: string;
   dressCodeColors: string[];
   interludePhotos: string[];
+  cherishPin?: string | null;
 };
 
 export default async function EditEventPage({ params }: PageProps<"/admin/events/[id]/edit">) {
@@ -53,13 +55,16 @@ export default async function EditEventPage({ params }: PageProps<"/admin/events
           ← Kembali ke acara
         </Link>
       </PageTitle>
-      <EventForm
-        kind={kind}
-        action={updateEvent.bind(null, id, kind)}
-        defaults={defaults}
-        submitLabel="Simpan perubahan"
-        pendingLabel="Menyimpan…"
-      />
+      <div className="max-w-3xl space-y-5">
+        <CherishPinCard id={id} current={detail.cherishPin} />
+        <EventForm
+          kind={kind}
+          action={updateEvent.bind(null, id, kind)}
+          defaults={defaults}
+          submitLabel="Simpan perubahan"
+          pendingLabel="Menyimpan…"
+        />
+      </div>
     </>
   );
 }

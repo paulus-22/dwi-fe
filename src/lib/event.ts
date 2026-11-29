@@ -83,6 +83,8 @@ export type PublicEvent = {
   faviconUrl?: string | null;
   /** 'OPEN' (no password) or 'PHONE_6' (guest phone's last 6 digits); absent = OPEN. */
   inviteGate?: "OPEN" | "PHONE_6";
+  /** Whether the public "Cherish the Moment" gallery is enabled for this event. */
+  cherishEnabled?: boolean;
   quoteTextId: string | null;
   quoteTextEn: string | null;
   quoteAuthor: string | null;
