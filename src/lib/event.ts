@@ -92,6 +92,8 @@ export type PublicEvent = {
       design: ThemeDesign;
       tokens: Record<string, string>;
     } | null;
+  /** Section config (which invitation sections show, in what order). Absent = default flow. */
+  sections?: { key: string; sortOrder: number; enabled: boolean; config: Record<string, string> }[] | null;
   quoteTextId: string | null;
   quoteTextEn: string | null;
   quoteAuthor: string | null;
