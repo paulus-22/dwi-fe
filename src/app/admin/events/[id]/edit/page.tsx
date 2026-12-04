@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { EventForm } from "@/components/admin/event-form";
 import { CherishPinCard } from "@/components/admin/cherish-pin";
 import { ThemeAssignCard } from "@/components/admin/theme-assign";
+import { SectionComposer } from "@/components/admin/section-composer";
 import type { CustomThemeRow } from "@/components/admin/theme-manager";
 import { PageTitle } from "@/components/ui";
 import { api, ApiError, eventKind, eventName, type EventItem } from "@/lib/api";
@@ -41,6 +42,14 @@ export default async function EditEventPage({ params }: PageProps<"/admin/events
     customThemes = [];
   }
 
+  let sections: { key: string; enabled: boolean }[] | null = null;
+  try {
+    const sr = await api<{ sections: { key: string; enabled: boolean }[] }>(`/v1/events/${id}/sections`);
+    sections = sr.sections ?? null;
+  } catch {
+    sections = null;
+  }
+
   const kind = eventKind(event);
   const timezone = detail.timezone ?? "Asia/Jakarta";
   const defaults: EventDefaults = {
@@ -69,6 +78,7 @@ export default async function EditEventPage({ params }: PageProps<"/admin/events
       <div className="max-w-3xl space-y-5">
         <CherishPinCard id={id} current={detail.cherishPin} />
         <ThemeAssignCard eventId={id} current={detail.customThemeId ?? null} themes={customThemes} />
+        <SectionComposer eventId={id} current={sections} />
         <EventForm
           kind={kind}
           action={updateEvent.bind(null, id, kind)}

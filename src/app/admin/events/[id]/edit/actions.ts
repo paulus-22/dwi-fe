@@ -49,3 +49,17 @@ export async function deleteEvent(id: string, kind: EventKind): Promise<ActionSt
   revalidatePath("/admin", "layout");
   redirect(kind === "WEDDING" ? "/admin?produk=the-moments" : "/admin?produk=acara");
 }
+
+/** Saves the event's section config (which invitation sections show, in what order). */
+export async function saveSections(
+  id: string,
+  sections: { key: string; sortOrder: number; enabled: boolean; config: Record<string, string> }[],
+): Promise<ActionState> {
+  try {
+    await api(`/v1/events/${id}/sections`, { method: "PUT", body: { sections } });
+  } catch (e) {
+    return { error: apiErrorMessage(e, "Gagal menyimpan susunan bagian.") };
+  }
+  revalidatePath(`/admin/events/${id}/edit`);
+  return { ok: true };
+}
