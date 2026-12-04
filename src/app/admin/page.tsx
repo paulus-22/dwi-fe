@@ -24,6 +24,7 @@ export default async function EventsPage({ searchParams }: PageProps<"/admin">) 
     <>
       <PageTitle kicker="Dashboard" title={product.label}>
         <LinkButton href={`/admin/events/new?produk=${product.param}`}>+ Acara baru</LinkButton>
+        <LinkButton href="/admin/themes" variant="ghost">Tema kustom</LinkButton>
       </PageTitle>
 
       <nav aria-label="Produk" className="mb-6 flex gap-1 border-b border-panel-border">

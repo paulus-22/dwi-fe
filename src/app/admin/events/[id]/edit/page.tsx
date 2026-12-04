@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 
 import { EventForm } from "@/components/admin/event-form";
 import { CherishPinCard } from "@/components/admin/cherish-pin";
+import { ThemeAssignCard } from "@/components/admin/theme-assign";
+import type { CustomThemeRow } from "@/components/admin/theme-manager";
 import { PageTitle } from "@/components/ui";
 import { api, ApiError, eventKind, eventName, type EventItem } from "@/lib/api";
 import { toLocalInput, type EventDefaults } from "@/lib/event-form";
@@ -16,6 +18,7 @@ type Detail = Omit<EventDefaults, "dressCodeColors" | "interludePhotos" | "headl
   dressCodeColors: string[];
   interludePhotos: string[];
   cherishPin?: string | null;
+  customThemeId?: string | null;
 };
 
 export default async function EditEventPage({ params }: PageProps<"/admin/events/[id]/edit">) {
@@ -29,6 +32,14 @@ export default async function EditEventPage({ params }: PageProps<"/admin/events
   }
   const { event, detail } = res;
   if (event.role !== "OWNER") notFound();
+
+  let customThemes: CustomThemeRow[] = [];
+  try {
+    const tr = await api<{ themes: CustomThemeRow[] }>("/v1/custom-themes");
+    customThemes = tr.themes ?? [];
+  } catch {
+    customThemes = [];
+  }
 
   const kind = eventKind(event);
   const timezone = detail.timezone ?? "Asia/Jakarta";
@@ -57,6 +68,7 @@ export default async function EditEventPage({ params }: PageProps<"/admin/events
       </PageTitle>
       <div className="max-w-3xl space-y-5">
         <CherishPinCard id={id} current={detail.cherishPin} />
+        <ThemeAssignCard eventId={id} current={detail.customThemeId ?? null} themes={customThemes} />
         <EventForm
           kind={kind}
           action={updateEvent.bind(null, id, kind)}
