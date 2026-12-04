@@ -12,6 +12,7 @@ import {
   previewWishes,
 } from "./preview";
 import type { PageBlock } from "./builder";
+import type { ThemeDesign } from "./themes";
 
 /**
  * Public event data, read from dwi-be's `/v1/public/events/{slug}` endpoints.
@@ -84,7 +85,13 @@ export type PublicEvent = {
   /** 'OPEN' (no password) or 'PHONE_6' (guest phone's last 6 digits); absent = OPEN. */
   inviteGate?: "OPEN" | "PHONE_6";
   /** Whether the public "Cherish the Moment" gallery is enabled for this event. */
-  cherishEnabled?: boolean;
+    cherishEnabled?: boolean;
+    /** Dashboard-designed custom theme (design + palette) when the event has one. */
+    customTheme?: {
+      name: string;
+      design: ThemeDesign;
+      tokens: Record<string, string>;
+    } | null;
   quoteTextId: string | null;
   quoteTextEn: string | null;
   quoteAuthor: string | null;

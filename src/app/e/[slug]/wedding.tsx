@@ -48,18 +48,22 @@ export async function WeddingInvitation({
   const { wishes, nextCursor } = await getWishesPage(event.slug, WISHES_PAGE_SIZE);
 
   const theme = resolveTheme(event.theme);
-  const ornaments = ornamentSet(theme.design.ornament);
+    // A dashboard-designed custom theme overrides the base theme's design and
+    // colors; per-event `themeTokens` still win as the most specific layer.
+    const design = event.customTheme?.design ?? theme.design;
+    const ornaments = ornamentSet(design.ornament);
 
-  // Named theme first, then any per-event overrides on top of it.
-  const overrides = event.themeTokens;
-  const cssVars = {
-    ...themeStyle(event.theme),
-    ...(overrides
-      ? Object.fromEntries(
-          Object.entries(overrides).map(([key, value]) => [`--color-${key}`, value]),
-        )
-      : {}),
-  };
+    // Named theme first, then any per-event overrides on top of it.
+    const overrides = event.themeTokens;
+    const cssVars = {
+      ...themeStyle(event.theme),
+      ...(event.customTheme?.tokens ?? {}),
+      ...(overrides
+        ? Object.fromEntries(
+            Object.entries(overrides).map(([key, value]) => [`--color-${key}`, value]),
+          )
+        : {}),
+    };
 
   /**
    * Full-bleed photos between sections, filled in order into the four slots
@@ -95,8 +99,8 @@ export async function WeddingInvitation({
       <InvitationShell
         locale={locale}
         showLocaleSwitch={event.bilingual}
-        coverStyle={theme.design.cover}
-        ornamentFamily={theme.design.ornament}
+        coverStyle={design.cover}
+                ornamentFamily={design.ornament}
         musicUrl={event.musicUrl}
         musicLabels={{ play: dict.music.play, pause: dict.music.pause }}
         quickPass={quickPass}
@@ -184,7 +188,7 @@ export async function WeddingInvitation({
         >
           <Ceremonies
             ceremonies={event.ceremonies}
-            layout={theme.design.events}
+            layout={design.events}
             ornaments={ornaments}
             timezone={event.timezone}
             locale={locale}
