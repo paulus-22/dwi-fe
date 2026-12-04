@@ -20,7 +20,14 @@ export interface ScannerApi {
   /** True when talking to a real server (not the built-in demo). */
   readonly live: boolean;
   pair(code: string, deviceName: string): Promise<{ event: EventInfo; deviceToken: string; deviceName: string }>;
-  snapshot(eventId: string): Promise<{ guests: SnapshotGuest[]; remoteCheckIns: RemoteCheckIn[]; cursor: number; at: string }>;
+  snapshot(eventId: string): Promise<{
+      guests: SnapshotGuest[];
+      remoteCheckIns: RemoteCheckIn[];
+      cursor: number;
+      at: string;
+      /** Dashboard-designed custom theme (scanner palette) when the event has one. */
+      theme: { name: string; scannerTokens: Record<string, string> } | null;
+    }>;
   /** R2-backed slides + all doors' selfies, so one door's slideshow matches every other. */
   slideshow(eventId: string): Promise<{
     images: { id: string; url: string; contentType: string }[];
@@ -203,9 +210,10 @@ const mockApi: ScannerApi = {
         override: false,
       })),
       cursor: 0,
-      at: new Date(now).toISOString(),
-    };
-  },
+            at: new Date(now).toISOString(),
+            theme: null,
+          };
+        },
 
   async slideshow() {
     await sleep(jitter(300));

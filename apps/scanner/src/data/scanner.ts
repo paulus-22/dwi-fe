@@ -34,6 +34,7 @@ export async function pairDevice(code: string, deviceName: string): Promise<Pair
   await store.replaceGuests(snap.guests);
   await storeRemote(snap.remoteCheckIns);
   await store.setPref("cursor", snap.cursor);
+  await store.setPref("customTheme", snap.theme ?? null);
   // The gate is set from the dashboard on the pairing code; the server's name
   // wins (the device-local door pick is only a fallback for the offline demo).
   const resolvedName = serverName?.trim() || deviceName.trim() || "Pintu Utama";

@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { DEFAULT_ACTIVITIES, loadFlags, startSyncLoop, subscribeSync, type SyncState } from "./data/scanner";
 import { store } from "./data/store";
@@ -28,15 +28,30 @@ export type TvGreetFilter = "all" | "vip" | "nongeneric";
 export const DEFAULT_TV_GREET_FILTER: TvGreetFilter = "all";
 
 /** Scanner UI theme. `data-scanner-theme` on <html> re-colours the whole app. */
-export type ScannerTheme = "night" | "day" | "midnight" | "terracotta";
+export type ScannerTheme = "night" | "day" | "midnight" | "terracotta" | "custom";
+
+/** Dashboard-designed custom theme (scanner palette), from the event snapshot. */
+export type CustomTheme = { name: string; tokens: Record<string, string> };
+
 export const DEFAULT_SCANNER_THEME: ScannerTheme = "night";
 
 function applyFontScale(scale: number) {
   document.documentElement.style.setProperty("--fs", String(scale));
 }
 
-function applyTheme(theme: ScannerTheme) {
-  document.documentElement.setAttribute("data-scanner-theme", theme);
+let appliedCustomKeys: string[] = [];
+
+function applyTheme(theme: ScannerTheme, custom?: CustomTheme | null) {
+  const root = document.documentElement;
+  root.setAttribute("data-scanner-theme", theme);
+  for (const k of appliedCustomKeys) root.style.removeProperty(k);
+  appliedCustomKeys = [];
+  if (theme === "custom" && custom) {
+    for (const [k, v] of Object.entries(custom.tokens)) {
+      root.style.setProperty(`--color-${k}`, v);
+      appliedCustomKeys.push(`--color-${k}`);
+    }
+  }
 }
 
 export const DEFAULT_AUTO: AutoConfig = { on: false, delaySec: 2, skipActivities: false };
@@ -81,6 +96,8 @@ type AppState = {
   /** Which UI theme the device renders with; remembered per device. */
   theme: ScannerTheme;
   setTheme(theme: ScannerTheme): void;
+  /** The event's dashboard-designed custom theme (scanner palette), if any. */
+  customTheme: CustomTheme | null;
   refresh(): void;
   setPairing(p: Pairing | null): void;
   setActivities(list: ActivityConfig[]): Promise<void>;
@@ -112,6 +129,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [tvShowSelfie, setTvShowSelfieState] = useState(DEFAULT_TV_SHOW_SELFIE);
   const [tvGreetFilter, setTvGreetFilterState] = useState<TvGreetFilter>(DEFAULT_TV_GREET_FILTER);
   const [theme, setThemeState] = useState<ScannerTheme>(DEFAULT_SCANNER_THEME);
+  const [customTheme, setCustomThemeState] = useState<CustomTheme | null>(null);
+  const customThemeRef = useRef<CustomTheme | null>(null);
 
   useEffect(() => {
     void (async () => {
@@ -127,9 +146,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setTvGreetSecState((await store.getPref<number>("tvGreetSec")) ?? DEFAULT_TV_GREET_SEC);
       setTvShowSelfieState((await store.getPref<boolean>("tvShowSelfie")) ?? DEFAULT_TV_SHOW_SELFIE);
       setTvGreetFilterState((await store.getPref<TvGreetFilter>("tvGreetFilter")) ?? DEFAULT_TV_GREET_FILTER);
-      const t = (await store.getPref<ScannerTheme>("theme")) ?? DEFAULT_SCANNER_THEME;
-      applyTheme(t);
-      setThemeState(t);
+      const pref = await store.getPref<ScannerTheme>("theme");
+      const ct = (await store.getPref<CustomTheme | null>("customTheme")) ?? null;
+      setCustomThemeState(ct);
+      customThemeRef.current = ct;
+      // No explicit device choice → follow the event's custom theme when it has one.
+      const t = pref ?? (ct ? "custom" : DEFAULT_SCANNER_THEME);
+      const effective = t === "custom" && !ct ? DEFAULT_SCANNER_THEME : t;
+      applyTheme(effective, ct);
+      setThemeState(effective);
       const scale = (await store.getPref<number>("fontScale")) ?? DEFAULT_FONT_SCALE;
       applyFontScale(scale);
       setFontScaleState(scale);
@@ -214,7 +239,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setTheme = useCallback((t: ScannerTheme) => {
-    applyTheme(t);
+    applyTheme(t, customThemeRef.current);
     setThemeState(t);
     void store.setPref("theme", t);
   }, []);
@@ -260,6 +285,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setTvGreetFilter,
         theme,
         setTheme,
+        customTheme,
       }}
     >
       {children}

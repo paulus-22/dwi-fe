@@ -486,12 +486,27 @@ function GroupMemberNameSettings() {
 
 /** Scanner UI theme picker — the whole app recolours through `data-scanner-theme`. */
 function ScannerThemeSettings() {
-  const { theme, setTheme } = useApp();
+  const { theme, setTheme, customTheme } = useApp();
   const options: { key: typeof theme; label: string; hint: string; swatch: [string, string, string, string] }[] = [
     { key: "night", label: "Malam (sage)", hint: "Gelap, hemat di aula redup", swatch: ["#1b1e14", "#f5f0e8", "#e9af8a", "#7fb069"] },
     { key: "day", label: "Siang (terang)", hint: "Untuk lokasi terang", swatch: ["#f7f3ea", "#2e3127", "#d77b4e", "#4b8a3f"] },
     { key: "midnight", label: "Tengah malam", hint: "Navy & emas", swatch: ["#0d1b2a", "#e0e1dd", "#d4a94e", "#6fb26b"] },
     { key: "terracotta", label: "Terakota", hint: "Hangat", swatch: ["#24150f", "#f6ede2", "#e0734a", "#7fb069"] },
+    ...(customTheme
+      ? [
+          {
+            key: "custom" as const,
+            label: `Kustom (${customTheme.name})`,
+            hint: "Tema dari dashboard acara",
+            swatch: [
+              customTheme.tokens.night ?? "#1b1e14",
+              customTheme.tokens.cream ?? "#f5f0e8",
+              customTheme.tokens.peach ?? "#e9af8a",
+              customTheme.tokens.gold ?? "#d8c3a5",
+            ] as [string, string, string, string],
+          },
+        ]
+      : []),
   ];
   return (
     <section className="rounded-2xl bg-panel p-4">
