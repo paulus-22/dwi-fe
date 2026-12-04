@@ -86,33 +86,35 @@ export function RsvpForm({
   }
 
   if (status === "done" && !editing) {
-    return (
-      <div className="mx-auto max-w-[22rem] text-center">
-        <Hairline tone="olive" />
-        <p className="mt-7 font-body text-[18px] italic leading-relaxed text-cream">
-          {attending ? dict.rsvp.successAttending : dict.rsvp.successDeclined}
-        </p>
-        {/* Right after a confirming RSVP, jump to the QR/voucher without reloading. */}
-        {!group && attending && voucherHref ? (
-          <Link
-            href={voucherHref}
-            className="qr-pass-btn mt-8 inline-block px-8 py-3 font-ui text-[10px] uppercase tracking-[0.24em] transition-colors duration-300"
-          >
-            {dict.voucher.fromInviteCta}
-          </Link>
-        ) : null}
-        {!group ? (
-          <button
-            type="button"
-            onClick={() => setEditing(true)}
-            className="mt-7 font-ui text-[10px] uppercase tracking-[0.22em] text-cream/70 underline underline-offset-[6px]"
-          >
-            {dict.rsvp.update}
-          </button>
-        ) : null}
-      </div>
-    );
-  }
+      return (
+        <div className="mx-auto max-w-[22rem] text-center">
+          <Hairline tone="olive" />
+          <p className="mt-7 font-body text-[18px] italic leading-relaxed text-cream">
+            {attending ? dict.rsvp.successAttending : dict.rsvp.successDeclined}
+          </p>
+          {/* Right after a confirming RSVP, jump to the QR/voucher without reloading. */}
+          {!group ? (
+            <div className="mt-8 flex flex-col items-center gap-4">
+              {attending && voucherHref ? (
+                <Link
+                  href={voucherHref}
+                  className="qr-pass-btn inline-block px-8 py-3 font-ui text-[10px] uppercase tracking-[0.24em] transition-colors duration-300"
+                >
+                  {dict.voucher.fromInviteCta}
+                </Link>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="font-ui text-[10px] uppercase tracking-[0.22em] text-cream/70 underline underline-offset-[6px]"
+              >
+                {dict.rsvp.update}
+              </button>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
 
   return (
     <form onSubmit={submit} noValidate className="mx-auto max-w-[22rem]">
