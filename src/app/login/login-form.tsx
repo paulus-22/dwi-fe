@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 
 import { Button, Notice, inputCls } from "@/components/ui";
 
@@ -10,6 +10,9 @@ const field = inputCls;
 
 export function LoginForm({ next, expired }: { next?: string; expired: boolean }) {
   const [state, action, pending] = useActionState<FormState, FormData>(login, undefined);
+  // Controlled so a wrong password doesn't wipe the email (the error notice
+  // above the fields would otherwise remount the inputs and clear them).
+  const [email, setEmail] = useState("");
   return (
     <form action={action} className="space-y-4">
       {expired && !state?.error ? <Notice>Sesi berakhir. Silakan masuk lagi.</Notice> : null}
@@ -17,7 +20,15 @@ export function LoginForm({ next, expired }: { next?: string; expired: boolean }
       <input type="hidden" name="next" value={next ?? ""} />
       <label className="block space-y-1.5">
         <span className="text-sm text-admin-muted">Email</span>
-        <input name="email" type="email" autoComplete="username" required className={field} />
+        <input
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+          className={field}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
       </label>
       <label className="block space-y-1.5">
         <span className="text-sm text-admin-muted">Kata sandi</span>
