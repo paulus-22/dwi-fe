@@ -91,6 +91,8 @@ export type PublicEvent = {
       name: string;
       design: ThemeDesign;
       tokens: Record<string, string>;
+      /** Layout template: the section config the theme applies when assigned. */
+      sections?: { key: string; sortOrder: number; enabled: boolean; config: Record<string, string> }[];
     } | null;
   /** Section config (which invitation sections show, in what order). Absent = default flow. */
   sections?: { key: string; sortOrder: number; enabled: boolean; config: Record<string, string> }[] | null;

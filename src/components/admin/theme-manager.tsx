@@ -13,6 +13,7 @@ export type CustomThemeRow = {
   design: Record<string, string>;
   tokens: Record<string, string>;
   scannerTokens: Record<string, string>;
+  sections: { key: string; sortOrder: number; enabled: boolean; config: Record<string, string> }[];
 };
 
 const DESIGN_FIELDS: { key: string; label: string; options: [string, string][] }[] = [
@@ -39,6 +40,22 @@ const SCANNER_TOKENS: [string, string][] = [
   ["bad", "Gagal"], ["bad-deep", "Gagal dalam"],
 ];
 
+/** The classic wedding flow — the default layout template for new themes. */
+const DEFAULT_SECTIONS: { key: string; label: string }[] = [
+  { key: "quote", label: "Kutipan" },
+  { key: "couple", label: "Pasangan" },
+  { key: "story", label: "Kisah" },
+  { key: "gallery", label: "Galeri Foto" },
+  { key: "save-the-date", label: "Hitung mundur" },
+  { key: "events", label: "Acara" },
+  { key: "rundown", label: "Susunan acara" },
+  { key: "dress-code", label: "Dress code" },
+  { key: "rsvp", label: "Konfirmasi kehadiran" },
+  { key: "pass", label: "Kartu masuk" },
+  { key: "gift", label: "Hadiah" },
+  { key: "wishes", label: "Ucapan" },
+];
+
 const SCANNER_DEFAULTS: Record<string, string> = {
   night: "#1b1e14", ground: "#23261a", panel: "#2d3122", "panel-2": "#373b2b", edge: "#464a37",
   cream: "#f5f0e8", "cream-dim": "#c9c3b6", mute: "#9b9584", peach: "#e9af8a", "peach-deep": "#d8936b",
@@ -61,6 +78,10 @@ function seedDraft(theme?: CustomThemeRow): ThemePayload {
     },
     tokens: { ...base, ...(theme?.tokens ?? {}) },
     scannerTokens: { ...SCANNER_DEFAULTS, ...(theme?.scannerTokens ?? {}) },
+    sections:
+      theme?.sections && theme.sections.length > 0
+        ? theme.sections
+        : DEFAULT_SECTIONS.map((s, i) => ({ key: s.key, sortOrder: i, enabled: true, config: {} })),
   };
 }
 
@@ -82,6 +103,23 @@ export function ThemeManager({ themes }: { themes: CustomThemeRow[] }) {
       setMsg("Tema disimpan.");
       setEditing(null);
     }
+  }
+
+  function moveSection(i: number, dir: -1 | 1) {
+    if (!editing) return;
+    const j = i + dir;
+    if (j < 0 || j >= editing.sections.length) return;
+    const next = [...editing.sections];
+    [next[i], next[j]] = [next[j], next[i]];
+    setEditing({ ...editing, sections: next });
+  }
+
+  function toggleSection(i: number) {
+    if (!editing) return;
+    setEditing({
+      ...editing,
+      sections: editing.sections.map((s, idx) => (idx === i ? { ...s, enabled: !s.enabled } : s)),
+    });
   }
 
   async function remove(id: string, name: string) {
@@ -193,6 +231,55 @@ export function ThemeManager({ themes }: { themes: CustomThemeRow[] }) {
                 setEditing({ ...editing, scannerTokens: { ...editing.scannerTokens, [key]: value } })
               }
             />
+          </div>
+
+          {/* Layout template — which sections show, in what order. */}
+          <div className="mt-6">
+            <p className="text-sm font-medium text-admin-ink">Susunan bagian (template)</p>
+            <p className="mt-1 text-sm text-admin-muted">
+              Urutan &amp; tampilan bagian undangan saat tema ini dipasang. Sampul dan penutup selalu tampil.
+            </p>
+            <ul className="mt-2 divide-y divide-admin-border rounded-xl border border-admin-border">
+              {editing.sections.map((it, i) => (
+                <li key={it.key} className="flex items-center gap-3 px-3 py-2">
+                  <span className="w-6 text-center text-xs tabular-nums text-admin-faint">{i + 1}</span>
+                  <span
+                    className={`min-w-0 flex-1 truncate text-sm ${
+                      it.enabled ? "text-admin-ink" : "text-admin-faint line-through"
+                    }`}
+                  >
+                    {DEFAULT_SECTIONS.find((d) => d.key === it.key)?.label ?? it.key}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Naikkan"
+                    disabled={i === 0}
+                    onClick={() => moveSection(i, -1)}
+                    className="rounded border border-admin-border px-2 py-1 text-xs text-admin-muted transition-colors hover:bg-panel disabled:opacity-30"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Turunkan"
+                    disabled={i === editing.sections.length - 1}
+                    onClick={() => moveSection(i, 1)}
+                    className="rounded border border-admin-border px-2 py-1 text-xs text-admin-muted transition-colors hover:bg-panel disabled:opacity-30"
+                  >
+                    ↓
+                  </button>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs text-admin-muted">
+                    <input
+                      type="checkbox"
+                      checked={it.enabled}
+                      onChange={() => toggleSection(i)}
+                      className="accent-[var(--accent)]"
+                    />
+                    Tampil
+                  </label>
+                </li>
+              ))}
+            </ul>
           </div>
 
           {/* Live preview */}

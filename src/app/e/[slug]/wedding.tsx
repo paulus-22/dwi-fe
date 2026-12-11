@@ -387,8 +387,14 @@ export async function WeddingInvitation({
   ];
 
   // Effective order: the event's dashboard config when present, else the
-  // classic default. Unknown keys are skipped; disabled entries are dropped.
-  const configured = event.sections;
+  // assigned custom theme's layout template, else the classic default.
+  // Unknown keys are skipped; disabled entries are dropped.
+  const configured =
+    event.sections && event.sections.length > 0
+      ? event.sections
+      : event.customTheme?.sections && event.customTheme.sections.length > 0
+        ? event.customTheme.sections
+        : null;
   const order =
     configured && configured.length > 0
       ? [...configured]

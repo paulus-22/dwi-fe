@@ -13,6 +13,8 @@ export type ThemePayload = {
   design: Record<string, string>;
   tokens: Record<string, string>;
   scannerTokens: Record<string, string>;
+  /** Layout template: the section config applied when the theme is assigned. */
+  sections: { key: string; sortOrder: number; enabled: boolean; config: Record<string, string> }[];
 };
 
 /** Creates or updates a custom theme (dashboard-designed, reusable). */

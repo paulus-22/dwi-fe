@@ -31,14 +31,18 @@ type Item = { key: string; label: string; enabled: boolean };
 export function SectionComposer({
   eventId,
   current,
+  fallback,
 }: {
   eventId: string;
   current: { key: string; enabled: boolean }[] | null;
+  /** The assigned custom theme's layout template — the base when no per-event config exists. */
+  fallback: { key: string; enabled: boolean }[] | null;
 }) {
   const [items, setItems] = useState<Item[]>(() => {
-    if (current && current.length > 0) {
+    const base = current && current.length > 0 ? current : fallback && fallback.length > 0 ? fallback : null;
+    if (base) {
       const labels = new Map(DEFAULT_SECTIONS.map((s) => [s.key, s.label]));
-      return current.map((c) => ({ key: c.key, label: labels.get(c.key) ?? c.key, enabled: c.enabled }));
+      return base.map((c) => ({ key: c.key, label: labels.get(c.key) ?? c.key, enabled: c.enabled }));
     }
     return DEFAULT_SECTIONS.map((s) => ({ key: s.key, label: s.label, enabled: true }));
   });
@@ -81,8 +85,15 @@ export function SectionComposer({
     setBusy(false);
     if (res?.error) setErr(res.error);
     else {
-      setItems(DEFAULT_SECTIONS.map((s) => ({ key: s.key, label: s.label, enabled: true })));
-      setMsg("Kembali ke susunan bawaan.");
+      const base = fallback && fallback.length > 0 ? fallback : null;
+      if (base) {
+        const labels = new Map(DEFAULT_SECTIONS.map((s) => [s.key, s.label]));
+        setItems(base.map((c) => ({ key: c.key, label: labels.get(c.key) ?? c.key, enabled: c.enabled })));
+        setMsg("Kembali ke susunan tema.");
+      } else {
+        setItems(DEFAULT_SECTIONS.map((s) => ({ key: s.key, label: s.label, enabled: true })));
+        setMsg("Kembali ke susunan bawaan.");
+      }
     }
   }
 
@@ -96,7 +107,7 @@ export function SectionComposer({
           </p>
         </div>
         <Button variant="ghost" onClick={() => void reset()} disabled={busy}>
-          Reset ke bawaan
+          {fallback && fallback.length > 0 ? "Reset ke tema" : "Reset ke bawaan"}
         </Button>
       </div>
 

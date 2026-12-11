@@ -50,6 +50,14 @@ export default async function EditEventPage({ params }: PageProps<"/admin/events
     sections = null;
   }
 
+  // The assigned custom theme's layout template — the base the composer falls
+  // back to when the event has no per-event section config.
+  const assignedTheme = customThemes.find((t) => t.id === detail.customThemeId) ?? null;
+  const themeSections =
+    assignedTheme && assignedTheme.sections && assignedTheme.sections.length > 0
+      ? assignedTheme.sections.map((s) => ({ key: s.key, enabled: s.enabled }))
+      : null;
+
   const kind = eventKind(event);
   const timezone = detail.timezone ?? "Asia/Jakarta";
   const defaults: EventDefaults = {
@@ -78,7 +86,7 @@ export default async function EditEventPage({ params }: PageProps<"/admin/events
       <div className="max-w-3xl space-y-5">
         <CherishPinCard id={id} current={detail.cherishPin} />
         <ThemeAssignCard eventId={id} current={detail.customThemeId ?? null} themes={customThemes} />
-        <SectionComposer eventId={id} current={sections} />
+        <SectionComposer eventId={id} current={sections} fallback={themeSections} />
         <EventForm
           kind={kind}
           action={updateEvent.bind(null, id, kind)}
